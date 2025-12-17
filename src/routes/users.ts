@@ -4,7 +4,7 @@ import express, {
   type Request,
   type Response,
 } from "express";
-import { v4 as uuidv4, v4 } from "uuid";
+import { v4 as uuidv4 } from "uuid";
 import { isAdmin, isUserOrAdmin } from "../middleware/auth.js";
 import {
   query,
@@ -123,8 +123,8 @@ router.put(
   }
 );
 
-router.delete("/:id", isAdmin, (req: Request, res: Response) => {
-  const index = users.findIndex((item) => item.id === req.params.id);
+router.delete("/:id", isAdmin, ({ params: { id } }: Request, res: Response) => {
+  const index = users.findIndex(({ id: idInUsers }) => idInUsers === id);
   if (index === -1) {
     res.status(404).json({ message: "User not found" });
     return;
@@ -133,20 +133,24 @@ router.delete("/:id", isAdmin, (req: Request, res: Response) => {
   res.json({ message: "User deleted" });
 });
 
-router.post("/", isAdmin, (req: Request, res: Response, next: NextFunction) => {
-  if (!req.body.name || !req.body.surname) {
-    // res.status(400).json({ message: "name and surname are required" });
-    // return;
-    next(new Error("missing name or surname"));
-    return;
+router.post(
+  "/",
+  isAdmin,
+  ({ body: { name, surname } }: Request, res: Response, next: NextFunction) => {
+    if (!name || !surname) {
+      // res.status(400).json({ message: "name and surname are required" });
+      // return;
+      next(new Error("missing name or surname"));
+      return;
+    }
+    const user = {
+      id: uuidv4(),
+      name,
+      surname,
+    };
+    users.push(user);
+    res.status(201).json({ message: "user added" });
   }
-  const user = {
-    id: v4(),
-    name: req.body.name,
-    surname: req.body.surname,
-  };
-  users.push(user);
-  res.status(201).json({ message: "user added" });
-});
+);
 
 export default router;

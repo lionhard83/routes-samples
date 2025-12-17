@@ -45,23 +45,24 @@ router.post(
       res.status(400).json({ message: result.array() });
       return;
     }
+    const { name, surname, email, password } = req.body;
     const existCustomer = customers.some(
-      (item) => item.email === req.body.email
+      ({ email: emailInCustomer }) => emailInCustomer === email
     );
     if (existCustomer) {
       res.status(409).json({
-        message: "user already exist with this email:" + req.body.email,
+        message: "user already exist with this email:" + email,
       });
       return;
     }
     const customer = {
       id: uuidv4(),
-      name: req.body.name,
-      surname: req.body.surname,
-      email: req.body.email,
-      password: bcrypt.hashSync(req.body.password, SALT),
+      name, // key: variable
+      surname,
+      email,
+      password: bcrypt.hashSync(password, SALT),
     };
-    console.log(customer);
+
     customers.push(customer);
 
     res.status(201).json({
