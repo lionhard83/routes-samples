@@ -13,6 +13,7 @@ import {
   header,
   validationResult,
 } from "express-validator";
+import { User } from "../schemas/User.js";
 // req.params
 // req.body
 // req.query
@@ -60,23 +61,26 @@ const users: User[] = [
 ];
 
 // -> /users -> GET -> callback -> callbacl -> callbacl
-router.get("/", isUserOrAdmin, (req: Request, res: Response) => {
+router.get("/", isUserOrAdmin, async (req: Request, res: Response) => {
+  const users = await User.find();
   if (req.query.search) {
     // search === "ca"
     const search = String(req.query.search).toLowerCase();
     const usersFiltered = users.filter(
       (item) =>
-        item.name.toLowerCase().includes(search) ||
-        item.surname.toLowerCase().includes(search)
+        item.name!.toLowerCase().includes(search) ||
+        item.surname!.toLowerCase().includes(search)
     );
     res.json(usersFiltered);
     return;
   }
+
   res.json(users);
 });
 
-router.get("/:id", isUserOrAdmin, (req: Request, res: Response) => {
-  const user = users.find((item) => item.id === req.params.id);
+router.get("/:id", isUserOrAdmin, async (req: Request, res: Response) => {
+  const user = await User.findById(req.params.id);
+  // const user = users.find((item) => item.id === req.params.id);
   if (!user) {
     res.status(404).json({ message: "User not found" });
     return;
@@ -105,50 +109,68 @@ router.put(
     .matches(/^[A-Za-zÀ-ÖØ-öø-ÿ0-9 ']+$/)
     .withMessage("name must not be special chars")
     .trim(),
-  (req: Request, res: Response) => {
+  async (req: Request, res: Response) => {
     const result = validationResult(req);
     if (!result.isEmpty()) {
       res.status(400).json({ message: result.array() });
       return;
     }
 
-    const user = users.find((item) => item.id === req.params.id);
+    const user = await User.findByIdAndUpdate(
+      req.params.id,
+      {
+        name: req.body.name,
+        surname: req.body.surname,
+      },
+      { new: true }
+    );
+
+    // const user = users.find((item) => item.id === req.params.id);
     if (!user) {
       res.status(404).json({ message: "User not found" });
       return;
     }
-    user.name = req.body.name;
-    user.surname = req.body.surname;
+    // user.name = req.body.name;
+    // user.surname = req.body.surname;
     res.json({ user: user });
   }
 );
 
-router.delete("/:id", isAdmin, ({ params: { id } }: Request, res: Response) => {
-  const index = users.findIndex(({ id: idInUsers }) => idInUsers === id);
-  if (index === -1) {
-    res.status(404).json({ message: "User not found" });
-    return;
+router.delete(
+  "/:id",
+  isAdmin,
+  async ({ params: { id } }: Request, res: Response) => {
+    const user = await User.findByIdAndDelete(id);
+    if (!user) {
+      res.status(404).json({ message: "User not found" });
+      return;
+    }
+    res.json({ message: "User deleted" });
   }
-  users.splice(index, 1);
-  res.json({ message: "User deleted" });
-});
+);
 
 router.post(
   "/",
   isAdmin,
-  ({ body: { name, surname } }: Request, res: Response, next: NextFunction) => {
+  async (
+    { body: { name, surname } }: Request,
+    res: Response,
+    next: NextFunction
+  ) => {
     if (!name || !surname) {
       // res.status(400).json({ message: "name and surname are required" });
       // return;
       next(new Error("missing name or surname"));
       return;
     }
-    const user = {
-      id: uuidv4(),
-      name,
-      surname,
-    };
-    users.push(user);
+    const user = new User({ name, surname });
+    await user.save();
+    // const user = {
+    //   id: uuidv4(),
+    //   name,
+    //   surname,
+    // };
+    // users.push(user);
     res.status(201).json({ message: "user added" });
   }
 );
