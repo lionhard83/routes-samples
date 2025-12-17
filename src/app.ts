@@ -7,7 +7,7 @@ import { isUserOrAdmin } from "./middleware/auth.js";
 import usersRouter from "./routes/users.js";
 import todosRouter from "./routes/todos.js";
 import authRouter from "./routes/auth.js";
-const app = express();
+export const app = express();
 import mongoose from "mongoose";
 import { Cat } from "./schemas/Cat.js";
 

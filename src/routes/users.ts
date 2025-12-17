@@ -21,45 +21,6 @@ import { User } from "../schemas/User.js";
 
 const router = Router();
 
-type User = {
-  name: string;
-  surname: string;
-  id: string;
-};
-
-const users: User[] = [
-  {
-    id: uuidv4(),
-    name: "Carlo",
-    surname: "Leonardi",
-  },
-  {
-    id: uuidv4(),
-    name: "Mario",
-    surname: "Leonardi",
-  },
-  {
-    id: uuidv4(),
-    name: "Giacomo",
-    surname: "Leopardi",
-  },
-  {
-    id: uuidv4(),
-    name: "Gianni",
-    surname: "Celeste",
-  },
-  {
-    id: uuidv4(),
-    name: "Gigi",
-    surname: "Finizio",
-  },
-  {
-    id: uuidv4(),
-    name: "Nino",
-    surname: "D'Angelo",
-  },
-];
-
 // -> /users -> GET -> callback -> callbacl -> callbacl
 router.get("/", isUserOrAdmin, async (req: Request, res: Response) => {
   const users = await User.find();
@@ -87,8 +48,6 @@ router.get("/:id", isUserOrAdmin, async (req: Request, res: Response) => {
   }
   res.json(user);
 });
-
-// router.(VERB)("/routta", callback1, callback2, callback3)
 
 router.put(
   "/:id",
